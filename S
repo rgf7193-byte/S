@@ -1,0 +1,1690 @@
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local Camera = workspace.CurrentCamera
+
+if PlayerGui:FindFirstChild("BlackShiftShaderStudio") then
+    PlayerGui:FindFirstChild("BlackShiftShaderStudio"):Destroy()
+end
+
+local Theme = {
+    Primary = Color3.fromRGB(0, 170, 255),
+    PrimaryDark = Color3.fromRGB(0, 105, 185),
+    Bg = Color3.fromRGB(11, 12, 16),
+    Sidebar = Color3.fromRGB(15, 17, 23),
+    Card = Color3.fromRGB(20, 23, 31),
+    CardHover = Color3.fromRGB(26, 30, 40),
+    SubItem = Color3.fromRGB(16, 18, 25),
+    TextMain = Color3.fromRGB(242, 245, 252),
+    TextDim = Color3.fromRGB(145, 153, 172),
+    Border = Color3.fromRGB(36, 41, 56)
+}
+
+local SoundEnabled = true
+local CurrentSoundId = 452267918
+local PanelVisible = true
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "BlackShiftShaderStudio"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = PlayerGui
+
+local function PlaySound(id, vol)
+    if not SoundEnabled then return end
+    local s = Instance.new("Sound", ScreenGui)
+    s.SoundId = "rbxassetid://" .. tostring(id or CurrentSoundId)
+    s.Volume = vol or 0.45
+    s:Play()
+    s.Ended:Connect(function() s:Destroy() end)
+end
+
+local ThemeRegistry = {Strokes = {}, Accents = {}, TextAccents = {}}
+local function ApplyTheme(primary, dark)
+    Theme.Primary = primary
+    Theme.PrimaryDark = dark
+    for _, o in ipairs(ThemeRegistry.Strokes) do
+        if o and o.Parent then TweenService:Create(o, TweenInfo.new(0.25), {Color = primary}):Play() end
+    end
+    for _, o in ipairs(ThemeRegistry.Accents) do
+        if o and o.Parent then TweenService:Create(o, TweenInfo.new(0.25), {BackgroundColor3 = primary}):Play() end
+    end
+    for _, o in ipairs(ThemeRegistry.TextAccents) do
+        if o and o.Parent then TweenService:Create(o, TweenInfo.new(0.25), {TextColor3 = primary}):Play() end
+    end
+end
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 540, 0, 345)
+MainFrame.Position = UDim2.new(0.5, -270, 0.5, -172)
+MainFrame.BackgroundColor3 = Theme.Bg
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Color = Theme.Border
+MainStroke.Thickness = 1.6
+
+local TopBar = Instance.new("Frame", MainFrame)
+TopBar.Size = UDim2.new(1, 0, 0, 46)
+TopBar.BackgroundColor3 = Theme.Sidebar
+TopBar.BorderSizePixel = 0
+Instance.new("UICorner", TopBar).CornerRadius = UDim.new(0, 12)
+
+local TopFix = Instance.new("Frame", TopBar)
+TopFix.Size = UDim2.new(1, 0, 0, 12)
+TopFix.Position = UDim2.new(0, 0, 1, -12)
+TopFix.BackgroundColor3 = Theme.Sidebar
+TopFix.BorderSizePixel = 0
+
+local TopLine = Instance.new("Frame", TopBar)
+TopLine.Size = UDim2.new(1, 0, 0, 1)
+TopLine.Position = UDim2.new(0, 0, 1, -1)
+TopLine.BackgroundColor3 = Theme.Border
+TopLine.BorderSizePixel = 0
+
+local Emblem = Instance.new("Frame", TopBar)
+Emblem.Size = UDim2.new(0, 20, 0, 20)
+Emblem.Position = UDim2.new(0, 15, 0.5, -10)
+Emblem.BackgroundColor3 = Theme.Primary
+Emblem.Rotation = 45
+Instance.new("UICorner", Emblem).CornerRadius = UDim.new(0, 5)
+table.insert(ThemeRegistry.Accents, Emblem)
+
+local InnerDia = Instance.new("Frame", Emblem)
+InnerDia.Size = UDim2.new(0, 8, 0, 8)
+InnerDia.Position = UDim2.new(0.5, -4, 0.5, -4)
+InnerDia.BackgroundColor3 = Theme.Sidebar
+Instance.new("UICorner", InnerDia).CornerRadius = UDim.new(0, 2)
+
+local TitleLabel = Instance.new("TextLabel", TopBar)
+TitleLabel.Size = UDim2.new(0, 125, 0, 20)
+TitleLabel.Position = UDim2.new(0, 44, 0, 6)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "BLACK SHIFT"
+TitleLabel.Font = Enum.Font.GothamBlack
+TitleLabel.TextSize = 15
+TitleLabel.TextColor3 = Theme.TextMain
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local SubBadge = Instance.new("TextLabel", TopBar)
+SubBadge.Size = UDim2.new(0, 125, 0, 14)
+SubBadge.Position = UDim2.new(0, 44, 0, 25)
+SubBadge.BackgroundTransparency = 1
+SubBadge.Text = "RTX SHADERS // ANIM"
+SubBadge.Font = Enum.Font.GothamBold
+SubBadge.TextSize = 9
+SubBadge.TextColor3 = Theme.Primary
+SubBadge.TextXAlignment = Enum.TextXAlignment.Left
+table.insert(ThemeRegistry.TextAccents, SubBadge)
+
+local TopSearchBox = Instance.new("TextBox", TopBar)
+TopSearchBox.Name = "MinimalSearch"
+TopSearchBox.Size = UDim2.new(1, -230, 0, 26)
+TopSearchBox.Position = UDim2.new(0, 178, 0.5, -13)
+TopSearchBox.BackgroundTransparency = 1
+TopSearchBox.Text = ""
+TopSearchBox.PlaceholderText = "SEARCH"
+TopSearchBox.Font = Enum.Font.Gotham
+TopSearchBox.TextSize = 11
+TopSearchBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+TopSearchBox.PlaceholderColor3 = Color3.fromRGB(225, 225, 225)
+TopSearchBox.ClearTextOnFocus = false
+TopSearchBox.TextXAlignment = Enum.TextXAlignment.Left
+Instance.new("UICorner", TopSearchBox).CornerRadius = UDim.new(0, 8)
+
+local SearchPad = Instance.new("UIPadding", TopSearchBox)
+SearchPad.PaddingLeft = UDim.new(0, 12)
+SearchPad.PaddingRight = UDim.new(0, 12)
+
+local SearchWhiteStroke = Instance.new("UIStroke", TopSearchBox)
+SearchWhiteStroke.Color = Color3.fromRGB(255, 255, 255)
+SearchWhiteStroke.Thickness = 1
+SearchWhiteStroke.Transparency = 0.25
+SearchWhiteStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+local MinBtn = Instance.new("TextButton", TopBar)
+MinBtn.Size = UDim2.new(0, 28, 0, 28)
+MinBtn.Position = UDim2.new(1, -38, 0.5, -14)
+MinBtn.BackgroundColor3 = Theme.Card
+MinBtn.Text = "-"
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.TextSize = 18
+MinBtn.TextColor3 = Theme.TextMain
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 7)
+local GhostFrame = Instance.new("Frame", ScreenGui)
+GhostFrame.BackgroundTransparency = 1
+GhostFrame.Visible = false
+GhostFrame.ZIndex = 30
+Instance.new("UICorner", GhostFrame).CornerRadius = UDim.new(0, 12)
+local GhostStroke = Instance.new("UIStroke", GhostFrame)
+GhostStroke.Color = Theme.Primary
+GhostStroke.Thickness = 2.5
+table.insert(ThemeRegistry.Strokes, GhostStroke)
+
+local dragging, dragInput, mousePos, framePos
+TopBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        mousePos = input.Position
+        framePos = MainFrame.Position
+        GhostFrame.Size = MainFrame.Size
+        GhostFrame.Position = MainFrame.Position
+        GhostFrame.Visible = true
+        PlaySound(6895079853, 0.3)
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+                GhostFrame.Visible = false
+                TweenService:Create(MainFrame, TweenInfo.new(0.22, Enum.EasingStyle.Quart), {Position = GhostFrame.Position}):Play()
+                PlaySound(6895079853, 0.4)
+            end
+        end)
+    end
+end)
+
+TopBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - mousePos
+        GhostFrame.Position = UDim2.new(framePos.X.Scale, framePos.X.Offset + delta.X, framePos.Y.Scale, framePos.Y.Offset + delta.Y)
+    end
+end)
+
+local minimized = false
+local normalSize = UDim2.new(0, 540, 0, 345)
+local minSize = UDim2.new(0, 540, 0, 46)
+MinBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    PlaySound(nil, 0.5)
+    MinBtn.Text = minimized and "+" or "-"
+    TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quint), {Size = minimized and minSize or normalSize}):Play()
+end)
+
+local NotifHolder = Instance.new("Frame", ScreenGui)
+NotifHolder.Size = UDim2.new(0, 235, 1, -20)
+NotifHolder.Position = UDim2.new(1, -245, 0, 10)
+NotifHolder.BackgroundTransparency = 1
+NotifHolder.ZIndex = 35
+local NotifLayout = Instance.new("UIListLayout", NotifHolder)
+NotifLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+NotifLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+NotifLayout.Padding = UDim.new(0, 6)
+
+local function Notify(title, text)
+    PlaySound(6895079853, 0.35)
+    local Card = Instance.new("Frame", NotifHolder)
+    Card.Size = UDim2.new(0, 0, 0, 48)
+    Card.BackgroundColor3 = Theme.Sidebar
+    Card.ClipsDescendants = true
+    Instance.new("UICorner", Card).CornerRadius = UDim.new(0, 8)
+    local st = Instance.new("UIStroke", Card)
+    st.Color = Theme.Primary
+    st.Thickness = 1.4
+
+    local T1 = Instance.new("TextLabel", Card)
+    T1.Size = UDim2.new(1, -16, 0, 18)
+    T1.Position = UDim2.new(0, 10, 0, 5)
+    T1.BackgroundTransparency = 1
+    T1.Text = title
+    T1.Font = Enum.Font.GothamBold
+    T1.TextSize = 12
+    T1.TextColor3 = Theme.Primary
+    T1.TextXAlignment = Enum.TextXAlignment.Left
+
+    local T2 = Instance.new("TextLabel", Card)
+    T2.Size = UDim2.new(1, -16, 0, 16)
+    T2.Position = UDim2.new(0, 10, 0, 25)
+    T2.BackgroundTransparency = 1
+    T2.Text = text
+    T2.Font = Enum.Font.Gotham
+    T2.TextSize = 11
+    T2.TextColor3 = Theme.TextDim
+    T2.TextXAlignment = Enum.TextXAlignment.Left
+
+    TweenService:Create(Card, TweenInfo.new(0.28, Enum.EasingStyle.Back), {Size = UDim2.new(1, 0, 0, 48)}):Play()
+    task.delay(2.5, function()
+        if Card and Card.Parent then
+            local out = TweenService:Create(Card, TweenInfo.new(0.2, Enum.EasingStyle.Quart), {Size = UDim2.new(0, 0, 0, 48)})
+            out:Play()
+            out.Completed:Wait()
+            Card:Destroy()
+        end
+    end)
+end
+local SideBar = Instance.new("ScrollingFrame", MainFrame)
+SideBar.Size = UDim2.new(0, 126, 1, -54)
+SideBar.Position = UDim2.new(0, 8, 0, 50)
+SideBar.BackgroundColor3 = Theme.Sidebar
+SideBar.BorderSizePixel = 0
+SideBar.ScrollBarThickness = 2
+SideBar.ScrollBarImageColor3 = Theme.Primary
+SideBar.AutomaticCanvasSize = Enum.AutomaticSize.Y
+SideBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+Instance.new("UICorner", SideBar).CornerRadius = UDim.new(0, 9)
+
+local SideLayout = Instance.new("UIListLayout", SideBar)
+SideLayout.Padding = UDim.new(0, 5)
+SideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+SideLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local SidePad = Instance.new("UIPadding", SideBar)
+SidePad.PaddingTop = UDim.new(0, 8)
+SidePad.PaddingBottom = UDim.new(0, 8)
+
+local PagesContainer = Instance.new("Frame", MainFrame)
+PagesContainer.Size = UDim2.new(1, -148, 1, -54)
+PagesContainer.Position = UDim2.new(0, 140, 0, 50)
+PagesContainer.BackgroundTransparency = 1
+
+local Tabs, TabRegistry = {}, {}
+local function CreateTab(name, tag, order)
+    local key = string.upper(name)
+    if TabRegistry[key] then
+        return TabRegistry[key].Page, TabRegistry[key].Btn
+    end
+
+    local TabBtn = Instance.new("TextButton", SideBar)
+    TabBtn.Size = UDim2.new(1, -12, 0, 34)
+    TabBtn.BackgroundColor3 = Theme.Card
+    TabBtn.Text = ""
+    TabBtn.LayoutOrder = order
+    Instance.new("UICorner", TabBtn).CornerRadius = UDim.new(0, 7)
+
+    local Indicator = Instance.new("Frame", TabBtn)
+    Indicator.Name = "Indicator"
+    Indicator.Size = UDim2.new(0, 3, 0, 18)
+    Indicator.Position = UDim2.new(0, 0, 0.5, -9)
+    Indicator.BackgroundColor3 = Theme.Primary
+    Indicator.Visible = false
+    Instance.new("UICorner", Indicator).CornerRadius = UDim.new(1, 0)
+    table.insert(ThemeRegistry.Accents, Indicator)
+
+    local Lbl = Instance.new("TextLabel", TabBtn)
+    Lbl.Name = "Label"
+    Lbl.Size = UDim2.new(1, -12, 1, 0)
+    Lbl.Position = UDim2.new(0, 10, 0, 0)
+    Lbl.BackgroundTransparency = 1
+    Lbl.Text = tag .. "  " .. name
+    Lbl.Font = Enum.Font.GothamBold
+    Lbl.TextSize = 11
+    Lbl.TextColor3 = Theme.TextDim
+    Lbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local Page = Instance.new("ScrollingFrame", PagesContainer)
+    Page.Size = UDim2.new(1, 0, 1, 0)
+    Page.BackgroundTransparency = 1
+    Page.BorderSizePixel = 0
+    Page.ScrollBarThickness = 3
+    Page.ScrollBarImageColor3 = Theme.Primary
+    Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    Page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    Page.Visible = false
+
+    local PageLayout = Instance.new("UIListLayout", Page)
+    PageLayout.Padding = UDim.new(0, 7)
+    PageLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+    local PagePad = Instance.new("UIPadding", Page)
+    PagePad.PaddingRight = UDim.new(0, 6)
+    PagePad.PaddingBottom = UDim.new(0, 8)
+
+    local entry = {Btn = TabBtn, Page = Page, Name = name}
+    table.insert(Tabs, entry)
+    TabRegistry[key] = entry
+
+    TabBtn.MouseButton1Click:Connect(function()
+        PlaySound(nil, 0.4)
+        for _, t in ipairs(Tabs) do
+            t.Page.Visible = false
+            t.Btn.Indicator.Visible = false
+            TweenService:Create(t.Btn, TweenInfo.new(0.2), {BackgroundColor3 = Theme.Card}):Play()
+            TweenService:Create(t.Btn.Label, TweenInfo.new(0.2), {TextColor3 = Theme.TextDim}):Play()
+        end
+        Page.Visible = true
+        Indicator.Visible = true
+        TweenService:Create(TabBtn, TweenInfo.new(0.2), {BackgroundColor3 = Theme.CardHover}):Play()
+        TweenService:Create(Lbl, TweenInfo.new(0.2), {TextColor3 = Theme.TextMain}):Play()
+    end)
+
+    return Page, TabBtn
+end
+
+local function CreateSection(parent, title)
+    local Wrap = Instance.new("Frame", parent)
+    Wrap.Size = UDim2.new(1, 0, 0, 18)
+    Wrap.BackgroundTransparency = 1
+    local Lbl = Instance.new("TextLabel", Wrap)
+    Lbl.Size = UDim2.new(1, 0, 1, 0)
+    Lbl.Position = UDim2.new(0, 4, 0, 0)
+    Lbl.BackgroundTransparency = 1
+    Lbl.Text = string.upper(title)
+    Lbl.Font = Enum.Font.GothamBlack
+    Lbl.TextSize = 10
+    Lbl.TextColor3 = Theme.Primary
+    Lbl.TextXAlignment = Enum.TextXAlignment.Left
+    table.insert(ThemeRegistry.TextAccents, Lbl)
+end
+local function CreateAccordion(parent, title, subtitle, options, defaultOption, callback)
+    local isOpen = false
+    local selected = defaultOption or options[1]
+    local itemH, closedH = 28, 48
+    local openH = closedH + (#options * (itemH + 4)) + 8
+
+    local Container = Instance.new("Frame", parent)
+    Container.Size = UDim2.new(1, 0, 0, closedH)
+    Container.BackgroundColor3 = Theme.Card
+    Container.ClipsDescendants = true
+    Instance.new("UICorner", Container).CornerRadius = UDim.new(0, 9)
+
+    local Stroke = Instance.new("UIStroke", Container)
+    Stroke.Color = Theme.Border
+    Stroke.Thickness = 1.2
+
+    local HeaderBtn = Instance.new("TextButton", Container)
+    HeaderBtn.Size = UDim2.new(1, 0, 0, closedH)
+    HeaderBtn.BackgroundTransparency = 1
+    HeaderBtn.Text = ""
+
+    local TitleLbl = Instance.new("TextLabel", HeaderBtn)
+    TitleLbl.Size = UDim2.new(0.56, 0, 0, 20)
+    TitleLbl.Position = UDim2.new(0, 12, 0, 6)
+    TitleLbl.BackgroundTransparency = 1
+    TitleLbl.Text = title
+    TitleLbl.Font = Enum.Font.GothamBold
+    TitleLbl.TextSize = 12
+    TitleLbl.TextColor3 = Theme.TextMain
+    TitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local SubLbl = Instance.new("TextLabel", HeaderBtn)
+    SubLbl.Size = UDim2.new(0.56, 0, 0, 15)
+    SubLbl.Position = UDim2.new(0, 12, 0, 26)
+    SubLbl.BackgroundTransparency = 1
+    SubLbl.Text = subtitle
+    SubLbl.Font = Enum.Font.Gotham
+    SubLbl.TextSize = 10
+    SubLbl.TextColor3 = Theme.TextDim
+    SubLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local ActivePill = Instance.new("TextLabel", HeaderBtn)
+    ActivePill.Size = UDim2.new(0.38, -26, 0, 22)
+    ActivePill.Position = UDim2.new(0.58, 0, 0.5, -11)
+    ActivePill.BackgroundColor3 = Theme.SubItem
+    ActivePill.Text = selected
+    ActivePill.Font = Enum.Font.GothamBold
+    ActivePill.TextSize = 10
+    ActivePill.TextColor3 = (selected == "Disabled") and Theme.TextDim or Theme.Primary
+    ActivePill.TextTruncate = Enum.TextTruncate.AtEnd
+    Instance.new("UICorner", ActivePill).CornerRadius = UDim.new(0, 5)
+
+    local Arrow = Instance.new("TextLabel", HeaderBtn)
+    Arrow.Size = UDim2.new(0, 20, 0, 20)
+    Arrow.Position = UDim2.new(1, -25, 0.5, -10)
+    Arrow.BackgroundTransparency = 1
+    Arrow.Text = "^"
+    Arrow.Rotation = 180
+    Arrow.Font = Enum.Font.GothamBlack
+    Arrow.TextSize = 14
+    Arrow.TextColor3 = Theme.TextDim
+
+    local ListHolder = Instance.new("Frame", Container)
+    ListHolder.Size = UDim2.new(1, -16, 0, #options * (itemH + 4))
+    ListHolder.Position = UDim2.new(0, 8, 0, closedH + 2)
+    ListHolder.BackgroundTransparency = 1
+    Instance.new("UIListLayout", ListHolder).Padding = UDim.new(0, 4)
+
+    local OptBtns = {}
+    local function SelectOption(optName, silent)
+        selected = optName
+        ActivePill.Text = optName
+        ActivePill.TextColor3 = (optName == "Disabled") and Theme.TextDim or Theme.Primary
+        Stroke.Color = (optName == "Disabled") and Theme.Border or Theme.PrimaryDark
+
+        for k, refs in pairs(OptBtns) do
+            local sel = (k == optName)
+            TweenService:Create(refs.Btn, TweenInfo.new(0.16), {BackgroundColor3 = sel and Theme.CardHover or Theme.SubItem}):Play()
+            TweenService:Create(refs.Dot, TweenInfo.new(0.16), {BackgroundColor3 = sel and Theme.Primary or Color3.fromRGB(45, 50, 65)}):Play()
+            TweenService:Create(refs.Txt, TweenInfo.new(0.16), {TextColor3 = sel and Theme.TextMain or Theme.TextDim}):Play()
+        end
+        if not silent and callback then callback(optName) end
+    end
+
+    for _, opt in ipairs(options) do
+        local OptBtn = Instance.new("TextButton", ListHolder)
+        OptBtn.Size = UDim2.new(1, 0, 0, itemH)
+        OptBtn.BackgroundColor3 = Theme.SubItem
+        OptBtn.Text = ""
+        Instance.new("UICorner", OptBtn).CornerRadius = UDim.new(0, 6)
+
+        local Ring = Instance.new("Frame", OptBtn)
+        Ring.Size = UDim2.new(0, 12, 0, 12)
+        Ring.Position = UDim2.new(0, 10, 0.5, -6)
+        Ring.BackgroundColor3 = Theme.Bg
+        Instance.new("UICorner", Ring).CornerRadius = UDim.new(1, 0)
+
+        local Dot = Instance.new("Frame", Ring)
+        Dot.Size = UDim2.new(0, 8, 0, 8)
+        Dot.Position = UDim2.new(0.5, -4, 0.5, -4)
+        Dot.BackgroundColor3 = Color3.fromRGB(45, 50, 65)
+        Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
+
+        local OptLbl = Instance.new("TextLabel", OptBtn)
+        OptLbl.Size = UDim2.new(1, -34, 1, 0)
+        OptLbl.Position = UDim2.new(0, 30, 0, 0)
+        OptLbl.BackgroundTransparency = 1
+        OptLbl.Text = opt
+        OptLbl.Font = Enum.Font.GothamMedium
+        OptLbl.TextSize = 11
+        OptLbl.TextColor3 = Theme.TextDim
+        OptLbl.TextXAlignment = Enum.TextXAlignment.Left
+
+        OptBtns[opt] = {Btn = OptBtn, Dot = Dot, Txt = OptLbl}
+        OptBtn.MouseButton1Click:Connect(function()
+            PlaySound(nil, 0.45)
+            SelectOption(opt, false)
+        end)
+    end
+
+    SelectOption(selected, true)
+    HeaderBtn.MouseButton1Click:Connect(function()
+        isOpen = not isOpen
+        PlaySound(6895079853, 0.35)
+        TweenService:Create(Arrow, TweenInfo.new(0.2), {Rotation = isOpen and 0 or 180}):Play()
+        TweenService:Create(Container, TweenInfo.new(0.24, Enum.EasingStyle.Quart), {Size = UDim2.new(1, 0, 0, isOpen and openH or closedH)}):Play()
+    end)
+
+    return {
+        Set = function(v) SelectOption(v, false) end,
+        Get = function() return selected end
+    }
+end
+local function CreateToggle(parent, title, desc, defaultState, callback)
+    local state = defaultState or false
+    local Holder = Instance.new("Frame", parent)
+    Holder.Size = UDim2.new(1, 0, 0, 48)
+    Holder.BackgroundColor3 = Theme.Card
+    Instance.new("UICorner", Holder).CornerRadius = UDim.new(0, 9)
+    local Stroke = Instance.new("UIStroke", Holder)
+    Stroke.Color = Theme.Border
+    Stroke.Thickness = 1.2
+
+    local Led = Instance.new("Frame", Holder)
+    Led.Size = UDim2.new(0, 3, 0, 22)
+    Led.Position = UDim2.new(0, 0, 0.5, -11)
+    Led.BackgroundColor3 = state and Theme.Primary or Color3.fromRGB(45, 50, 65)
+    Instance.new("UICorner", Led).CornerRadius = UDim.new(1, 0)
+
+    local Title = Instance.new("TextLabel", Holder)
+    Title.Size = UDim2.new(1, -68, 0, 20)
+    Title.Position = UDim2.new(0, 12, 0, 6)
+    Title.BackgroundTransparency = 1
+    Title.Text = title
+    Title.Font = Enum.Font.GothamBold
+    Title.TextSize = 12
+    Title.TextColor3 = Theme.TextMain
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local Desc = Instance.new("TextLabel", Holder)
+    Desc.Size = UDim2.new(1, -68, 0, 15)
+    Desc.Position = UDim2.new(0, 12, 0, 26)
+    Desc.BackgroundTransparency = 1
+    Desc.Text = desc
+    Desc.Font = Enum.Font.Gotham
+    Desc.TextSize = 10
+    Desc.TextColor3 = Theme.TextDim
+    Desc.TextXAlignment = Enum.TextXAlignment.Left
+
+    local SwitchBg = Instance.new("TextButton", Holder)
+    SwitchBg.Size = UDim2.new(0, 42, 0, 22)
+    SwitchBg.Position = UDim2.new(1, -52, 0.5, -11)
+    SwitchBg.BackgroundColor3 = state and Theme.Primary or Color3.fromRGB(36, 40, 54)
+    SwitchBg.Text = ""
+    Instance.new("UICorner", SwitchBg).CornerRadius = UDim.new(1, 0)
+
+    local Knob = Instance.new("Frame", SwitchBg)
+    Knob.Size = UDim2.new(0, 16, 0, 16)
+    Knob.Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+    Knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
+
+    SwitchBg.MouseButton1Click:Connect(function()
+        state = not state
+        PlaySound(nil, 0.4)
+        TweenService:Create(SwitchBg, TweenInfo.new(0.2), {BackgroundColor3 = state and Theme.Primary or Color3.fromRGB(36, 40, 54)}):Play()
+        TweenService:Create(Knob, TweenInfo.new(0.2, Enum.EasingStyle.Back), {Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)}):Play()
+        TweenService:Create(Led, TweenInfo.new(0.2), {BackgroundColor3 = state and Theme.Primary or Color3.fromRGB(45, 50, 65)}):Play()
+        if callback then callback(state) end
+    end)
+end
+
+local function CreateSlider(parent, title, minVal, maxVal, defaultVal, suffix, callback)
+    local currentVal = defaultVal or minVal
+    local SliderBox = Instance.new("Frame", parent)
+    SliderBox.Size = UDim2.new(1, 0, 0, 50)
+    SliderBox.BackgroundColor3 = Theme.Card
+    Instance.new("UICorner", SliderBox).CornerRadius = UDim.new(0, 9)
+    local Stroke = Instance.new("UIStroke", SliderBox)
+    Stroke.Color = Theme.Border
+    Stroke.Thickness = 1.2
+
+    local Title = Instance.new("TextLabel", SliderBox)
+    Title.Size = UDim2.new(0.7, 0, 0, 20)
+    Title.Position = UDim2.new(0, 12, 0, 5)
+    Title.BackgroundTransparency = 1
+    Title.Text = title
+    Title.Font = Enum.Font.GothamBold
+    Title.TextSize = 12
+    Title.TextColor3 = Theme.TextMain
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local ValLabel = Instance.new("TextLabel", SliderBox)
+    ValLabel.Size = UDim2.new(0.3, -12, 0, 20)
+    ValLabel.Position = UDim2.new(0.7, 0, 0, 5)
+    ValLabel.BackgroundTransparency = 1
+    ValLabel.Text = tostring(currentVal) .. (suffix or "")
+    ValLabel.Font = Enum.Font.GothamBlack
+    ValLabel.TextSize = 11
+    ValLabel.TextColor3 = Theme.Primary
+    ValLabel.TextXAlignment = Enum.TextXAlignment.Right
+    table.insert(ThemeRegistry.TextAccents, ValLabel)
+
+    local Track = Instance.new("TextButton", SliderBox)
+    Track.Size = UDim2.new(1, -24, 0, 7)
+    Track.Position = UDim2.new(0, 12, 0, 33)
+    Track.BackgroundColor3 = Color3.fromRGB(36, 40, 54)
+    Track.Text = ""
+    Track.AutoButtonColor = false
+    Instance.new("UICorner", Track).CornerRadius = UDim.new(1, 0)
+
+    local Fill = Instance.new("Frame", Track)
+    Fill.Size = UDim2.new((currentVal - minVal) / (maxVal - minVal), 0, 1, 0)
+    Fill.BackgroundColor3 = Theme.Primary
+    Instance.new("UICorner", Fill).CornerRadius = UDim.new(1, 0)
+    table.insert(ThemeRegistry.Accents, Fill)
+
+    local Dot = Instance.new("Frame", Fill)
+    Dot.Size = UDim2.new(0, 13, 0, 13)
+    Dot.Position = UDim2.new(1, -6, 0.5, -6)
+    Dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
+
+    local sliding = false
+    local function UpdateSlider(input)
+        local pos = math.clamp((input.Position.X - Track.AbsolutePosition.X) / Track.AbsoluteSize.X, 0, 1)
+        currentVal = math.floor(minVal + (maxVal - minVal) * pos)
+        ValLabel.Text = tostring(currentVal) .. (suffix or "")
+        TweenService:Create(Fill, TweenInfo.new(0.08), {Size = UDim2.new(pos, 0, 1, 0)}):Play()
+        if callback then callback(currentVal) end
+    end
+
+    Track.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            sliding = true
+            UpdateSlider(i)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(i)
+        if sliding and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+            UpdateSlider(i)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            sliding = false
+        end
+    end)
+end
+
+local function CreateButton(parent, title, callback)
+    local Btn = Instance.new("TextButton", parent)
+    Btn.Size = UDim2.new(1, 0, 0, 38)
+    Btn.BackgroundColor3 = Theme.Card
+    Btn.Text = title
+    Btn.Font = Enum.Font.GothamBold
+    Btn.TextSize = 12
+    Btn.TextColor3 = Theme.TextMain
+    Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 9)
+    local Stroke = Instance.new("UIStroke", Btn)
+    Stroke.Color = Theme.Border
+    Stroke.Thickness = 1.2
+
+    Btn.MouseButton1Click:Connect(function()
+        PlaySound(nil, 0.5)
+        TweenService:Create(Btn, TweenInfo.new(0.1), {BackgroundColor3 = Theme.Primary}):Play()
+        task.wait(0.12)
+        TweenService:Create(Btn, TweenInfo.new(0.2), {BackgroundColor3 = Theme.Card}):Play()
+        if callback then callback() end
+    end)
+end
+local ShadowPage, ShadowTabBtn = CreateTab("Shadows", "[SH]", 1)
+CreateSection(ShadowPage, "Global & Character Shadows")
+
+local PlayerShadowsEnabled = true
+
+CreateToggle(ShadowPage, "Global World Shadows", "Enables realistic sun & light shadows across map", true, function(val)
+    Lighting.GlobalShadows = val
+    Notify("Shadows", val and "Global Shadows Enabled" or "Global Shadows Disabled")
+end)
+
+CreateAccordion(
+    ShadowPage,
+    "Shadow Style & Darkness",
+    "Select shadow tint and contrast style",
+    {"Default Soft", "Ultra Crisp (Dark)", "Cinematic Warm", "Blue Ambient (Cool)", "No Shadows (Flat)"},
+    "Default Soft",
+    function(style)
+        if style == "Default Soft" then
+            Lighting.GlobalShadows = true
+            Lighting.ShadowSoftness = 0.25
+            Lighting.Ambient = Color3.fromRGB(70, 70, 75)
+            Lighting.OutdoorAmbient = Color3.fromRGB(110, 110, 115)
+        elseif style == "Ultra Crisp (Dark)" then
+            Lighting.GlobalShadows = true
+            Lighting.ShadowSoftness = 0.02
+            Lighting.Ambient = Color3.fromRGB(30, 32, 38)
+            Lighting.OutdoorAmbient = Color3.fromRGB(55, 60, 70)
+        elseif style == "Cinematic Warm" then
+            Lighting.GlobalShadows = true
+            Lighting.ShadowSoftness = 0.45
+            Lighting.Ambient = Color3.fromRGB(95, 72, 58)
+            Lighting.OutdoorAmbient = Color3.fromRGB(145, 110, 85)
+        elseif style == "Blue Ambient (Cool)" then
+            Lighting.GlobalShadows = true
+            Lighting.ShadowSoftness = 0.35
+            Lighting.Ambient = Color3.fromRGB(55, 70, 105)
+            Lighting.OutdoorAmbient = Color3.fromRGB(85, 110, 155)
+        elseif style == "No Shadows (Flat)" then
+            Lighting.GlobalShadows = false
+        end
+        Notify("Shadow Style", "Applied: " .. style)
+    end
+)
+
+CreateSlider(ShadowPage, "Shadow Softness (Blur Edge)", 0, 100, 25, "%", function(val)
+    Lighting.ShadowSoftness = val / 100
+end)
+local function ApplyCharacterShadows(char, state)
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CastShadow = state
+        end
+    end
+end
+
+CreateToggle(ShadowPage, "Player Character Shadows", "Forces all players to cast ground shadows", true, function(val)
+    PlayerShadowsEnabled = val
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Character then
+            ApplyCharacterShadows(plr.Character, val)
+        end
+    end
+    Notify("Player Shadows", val and "All player shadows ON" or "Player shadows OFF")
+end)
+
+CreateToggle(ShadowPage, "Map Objects Cast Shadows", "Forces all workspace parts to cast shadows", true, function(val)
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and not obj:IsA("Terrain") then
+            obj.CastShadow = val
+        end
+    end
+end)
+
+for _, plr in ipairs(Players:GetPlayers()) do
+    plr.CharacterAdded:Connect(function(char)
+        task.wait(0.3)
+        ApplyCharacterShadows(char, PlayerShadowsEnabled)
+    end)
+end
+
+Players.PlayerAdded:Connect(function(plr)
+    plr.CharacterAdded:Connect(function(char)
+        task.wait(0.3)
+        ApplyCharacterShadows(char, PlayerShadowsEnabled)
+    end)
+end)
+local ReflectPage = CreateTab("Reflections", "[RF]", 2)
+CreateSection(ReflectPage, "Surface & Character Reflections")
+
+local OriginalReflectance = {}
+local PlayerGlossActive = false
+
+CreateSlider(ReflectPage, "Environment Specular (Sun Glare)", 0, 100, 100, "%", function(v)
+    Lighting.EnvironmentSpecularScale = v / 100
+end)
+
+CreateSlider(ReflectPage, "Environment Diffuse (Sky Bounce)", 0, 100, 100, "%", function(v)
+    Lighting.EnvironmentDiffuseScale = v / 100
+end)
+
+CreateAccordion(
+    ReflectPage,
+    "World Object Reflection Mode",
+    "Adjust surface glossiness across map parts",
+    {"Disabled (Original)", "Subtle Gloss (15%)", "Wet Floor / Mirror (45%)", "Chrome / Metallic (85%)"},
+    "Disabled (Original)",
+    function(mode)
+        local targetRef = 0
+        if mode == "Subtle Gloss (15%)" then targetRef = 0.15
+        elseif mode == "Wet Floor / Mirror (45%)" then targetRef = 0.45
+        elseif mode == "Chrome / Metallic (85%)" then targetRef = 0.85 end
+
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and not obj:IsA("Terrain") and not Players:GetPlayerFromCharacter(obj.Parent) then
+                if OriginalReflectance[obj] == nil then
+                    OriginalReflectance[obj] = obj.Reflectance
+                end
+                obj.Reflectance = (mode == "Disabled (Original)") and OriginalReflectance[obj] or targetRef
+            end
+        end
+        Notify("Object Reflections", "Mode: " .. mode)
+    end
+)
+
+local function ApplyPlayerReflection(char, active)
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+            part.Reflectance = active and 0.25 or 0
+        end
+    end
+end
+
+CreateToggle(ReflectPage, "Player Rim & Gloss Reflection", "Adds subtle light reflection to player avatars", false, function(val)
+    PlayerGlossActive = val
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Character then
+            ApplyPlayerReflection(plr.Character, val)
+        end
+    end
+    Notify("Player Reflections", val and "Player gloss enabled" or "Player gloss disabled")
+end)
+
+CreateToggle(ReflectPage, "Ultra Water Reflections", "Enhances terrain water mirror & wave clarity", false, function(val)
+    local terrain = workspace:FindFirstChildOfClass("Terrain")
+    if terrain then
+        terrain.WaterReflectance = val and 1 or 0.5
+        terrain.WaterTransparency = val and 0.88 or 0.3
+        terrain.WaterWaveSize = val and 0.22 or 0.1
+    end
+end)
+
+Players.PlayerAdded:Connect(function(plr)
+    plr.CharacterAdded:Connect(function(char)
+        task.wait(0.3)
+        if PlayerGlossActive then ApplyPlayerReflection(char, true) end
+    end)
+end)
+local ShaderPage = CreateTab("RTX Shaders", "[RT]", 3)
+CreateSection(ShaderPage, "Shader Presets & Post-Processing")
+
+local Bloom = Lighting:FindFirstChild("BS_Bloom") or Instance.new("BloomEffect", Lighting)
+Bloom.Name = "BS_Bloom"; Bloom.Enabled = false
+
+local SunRays = Lighting:FindFirstChild("BS_SunRays") or Instance.new("SunRaysEffect", Lighting)
+SunRays.Name = "BS_SunRays"; SunRays.Enabled = false
+
+local DOF = Lighting:FindFirstChild("BS_DOF") or Instance.new("DepthOfFieldEffect", Lighting)
+DOF.Name = "BS_DOF"; DOF.Enabled = false
+
+local CC = Lighting:FindFirstChild("BS_ColorCorrection") or Instance.new("ColorCorrectionEffect", Lighting)
+CC.Name = "BS_ColorCorrection"; CC.Enabled = true
+
+local Atmo = Lighting:FindFirstChild("BS_Atmosphere") or Instance.new("Atmosphere", Lighting)
+Atmo.Name = "BS_Atmosphere"
+
+CreateAccordion(
+    ShaderPage,
+    "RTX Shader Preset",
+    "Select full lighting & sky preset or Disabled",
+    {"Disabled", "Ultra RTX Daylight", "Golden Sunset", "Cyberpunk Neon Night", "Overcast Moody", "Crystal Clear"},
+    "Disabled",
+    function(preset)
+        if preset == "Disabled" then
+            Bloom.Enabled = false; SunRays.Enabled = false; Lighting.Brightness = 1; Lighting.ClockTime = 14
+            CC.Saturation = 0; CC.Contrast = 0; CC.TintColor = Color3.fromRGB(255, 255, 255)
+            Atmo.Density = 0.2; Atmo.Glare = 0; Atmo.Haze = 0
+        elseif preset == "Ultra RTX Daylight" then
+            Bloom.Enabled = true; SunRays.Enabled = true; Bloom.Intensity = 0.65; SunRays.Intensity = 0.22
+            Lighting.Brightness = 2.5; Lighting.ClockTime = 10.5; CC.Saturation = 0.15; CC.Contrast = 0.12
+            Atmo.Density = 0.3; Atmo.Glare = 0.45; Atmo.Haze = 1.1; Atmo.Color = Color3.fromRGB(200, 225, 255)
+        elseif preset == "Golden Sunset" then
+            Bloom.Enabled = true; SunRays.Enabled = true; Bloom.Intensity = 0.85; SunRays.Intensity = 0.3
+            Lighting.Brightness = 2.7; Lighting.ClockTime = 17.6; CC.Saturation = 0.22; CC.TintColor = Color3.fromRGB(255, 235, 215)
+            Atmo.Density = 0.38; Atmo.Glare = 0.8; Atmo.Color = Color3.fromRGB(255, 180, 115)
+        elseif preset == "Cyberpunk Neon Night" then
+            Bloom.Enabled = true; SunRays.Enabled = false; Bloom.Intensity = 1.25
+            Lighting.Brightness = 1.6; Lighting.ClockTime = 0; CC.Saturation = 0.3; CC.TintColor = Color3.fromRGB(210, 195, 255)
+            Atmo.Density = 0.42; Atmo.Color = Color3.fromRGB(95, 65, 190)
+        elseif preset == "Overcast Moody" then
+            Bloom.Enabled = true; SunRays.Enabled = false; Bloom.Intensity = 0.4
+            Lighting.Brightness = 1.3; Lighting.ClockTime = 15; CC.Saturation = -0.15; CC.Contrast = 0.15
+            Atmo.Density = 0.55; Atmo.Haze = 2.2; Atmo.Color = Color3.fromRGB(160, 168, 180)
+        elseif preset == "Crystal Clear" then
+            Bloom.Enabled = true; SunRays.Enabled = true; Bloom.Intensity = 0.45; SunRays.Intensity = 0.15
+            Lighting.Brightness = 2.2; Lighting.ClockTime = 12; CC.Saturation = 0.1
+            Atmo.Density = 0.15; Atmo.Haze = 0
+        end
+        Notify("RTX Shaders", "Preset: " .. preset)
+    end
+)
+
+CreateSlider(ShaderPage, "Bloom Glow Intensity", 0, 30, 0, "", function(v)
+    Bloom.Enabled = v > 0; Bloom.Intensity = v / 10
+end)
+
+CreateSlider(ShaderPage, "SunRays Intensity", 0, 10, 0, "", function(v)
+    SunRays.Enabled = v > 0; SunRays.Intensity = v / 10
+end)
+
+CreateSlider(ShaderPage, "Color Saturation", -10, 20, 0, "", function(v)
+    CC.Saturation = v / 10
+end)
+
+CreateSlider(ShaderPage, "Time of Day (Sun Angle)", 0, 24, 14, "h", function(v)
+    Lighting.ClockTime = v
+end)
+
+CreateToggle(ShaderPage, "Depth of Field (Bokeh Blur)", "Blurs distant background like a real lens", false, function(v)
+    DOF.Enabled = v; DOF.FarIntensity = 0.35; DOF.FocusDistance = 45; DOF.InFocusRadius = 35
+end)
+local AnimPage = CreateTab("Animations", "[AN]", 4)
+CreateSection(AnimPage, "Character Animation Bundles")
+
+local DefaultAnims = nil
+local function BackupDefaultAnims()
+    if DefaultAnims then return end
+    local anim = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Animate")
+    if not anim then return end
+    DefaultAnims = {}
+    pcall(function()
+        DefaultAnims.idle1 = anim.idle.Animation1.AnimationId
+        DefaultAnims.idle2 = anim.idle.Animation2.AnimationId
+        DefaultAnims.walk = anim.walk.WalkAnim.AnimationId
+        DefaultAnims.run = anim.run.RunAnim.AnimationId
+        DefaultAnims.jump = anim.jump.JumpAnim.AnimationId
+        DefaultAnims.fall = anim.fall.FallAnim.AnimationId
+        DefaultAnims.climb = anim.climb.ClimbAnim.AnimationId
+    end)
+end
+
+local AnimPacks = {
+    ["Ninja"] = {"656117400", "656118341", "656121766", "656118852", "656117878", "656115606", "656114359"},
+    ["Vampire"] = {"1083445855", "1083450166", "1083473930", "1083462077", "1083455352", "1083443587", "1083439238"},
+    ["Levitation"] = {"616006778", "616008087", "616013216", "616010382", "616008936", "616005863", "616003713"},
+    ["Werewolf"] = {"1083195517", "1083214717", "1083178339", "1083216690", "1083218792", "1083189019", "1083182000"},
+    ["Robot"] = {"616088211", "616089559", "616095330", "616091570", "616090535", "616087089", "616086039"},
+    ["Zombie"] = {"616158929", "616160636", "616168032", "616163682", "616161997", "616157476", "616156119"},
+    ["Astronaut"] = {"891621366", "891633237", "891667138", "891636393", "891627522", "891617961", "891609353"},
+    ["Knight"] = {"657595757", "657568135", "657552124", "657564596", "658409194", "657600338", "658360781"},
+    ["Pirate"] = {"750781874", "750782770", "750785693", "750783738", "750782230", "750780242", "750779899"},
+    ["Toy"] = {"782841498", "782845736", "782843345", "782842708", "782847020", "782846423", "782843869"},
+    ["Cartoony"] = {"742637544", "742638445", "742640026", "742638842", "742637942", "742637151", "742636889"}
+}
+
+CreateAccordion(
+    AnimPage,
+    "Animation Bundle",
+    "Select animation pack or Disabled for default",
+    {"Disabled", "Ninja", "Vampire", "Levitation", "Werewolf", "Robot", "Zombie", "Astronaut", "Knight", "Pirate", "Toy", "Cartoony"},
+    "Disabled",
+    function(choice)
+        local char = LocalPlayer.Character
+        local anim = char and char:FindFirstChild("Animate")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not anim then return end
+
+        if choice == "Disabled" then
+            if DefaultAnims then
+                pcall(function()
+                    anim.Disabled = true
+                    anim.idle.Animation1.AnimationId = DefaultAnims.idle1
+                    anim.idle.Animation2.AnimationId = DefaultAnims.idle2
+                    anim.walk.WalkAnim.AnimationId = DefaultAnims.walk
+                    anim.run.RunAnim.AnimationId = DefaultAnims.run
+                    anim.jump.JumpAnim.AnimationId = DefaultAnims.jump
+                    anim.fall.FallAnim.AnimationId = DefaultAnims.fall
+                    anim.climb.ClimbAnim.AnimationId = DefaultAnims.climb
+                    anim.Disabled = false
+                end)
+                if hum then hum:ChangeState(Enum.HumanoidStateType.Landed) end
+                Notify("Animations", "Restored default avatar animations")
+            end
+            return
+        end
+
+        local ids = AnimPacks[choice]
+        if ids then
+            BackupDefaultAnims()
+            pcall(function()
+                anim.Disabled = true
+                anim.idle.Animation1.AnimationId = "rbxassetid://" .. ids[1]
+                anim.idle.Animation2.AnimationId = "rbxassetid://" .. ids[2]
+                anim.walk.WalkAnim.AnimationId = "rbxassetid://" .. ids[3]
+                anim.run.RunAnim.AnimationId = "rbxassetid://" .. ids[4]
+                anim.jump.JumpAnim.AnimationId = "rbxassetid://" .. ids[5]
+                anim.fall.FallAnim.AnimationId = "rbxassetid://" .. ids[6]
+                anim.climb.ClimbAnim.AnimationId = "rbxassetid://" .. ids[7]
+                anim.Disabled = false
+            end)
+            if hum then hum:ChangeState(Enum.HumanoidStateType.Landed) end
+            Notify("Animations", "Applied " .. choice .. " pack")
+        end
+    end
+)
+
+CreateSlider(AnimPage, "Animation Playback Speed", 10, 300, 100, "%", function(val)
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local animator = hum and hum:FindFirstChildOfClass("Animator")
+    if animator then
+        for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+            track:AdjustSpeed(val / 100)
+        end
+    end
+end)
+
+CreateSection(AnimPage, "Quick Chat Emotes")
+CreateButton(AnimPage, "Play Dance Emote (/e dance)", function() Players:Chat("/e dance") end)
+CreateButton(AnimPage, "Play Cheer Emote (/e cheer)", function() Players:Chat("/e cheer") end)
+local SettingsPage = CreateTab("Settings", "[ST]", 5)
+CreateSection(SettingsPage, "Interface Theme & Sound")
+
+CreateAccordion(
+    SettingsPage,
+    "UI Accent Theme",
+    "Changes border, search flash & glow color",
+    {"Cyber Blue (Default)", "Neon Violet", "Crimson Red", "Emerald Matrix", "Solar Gold"},
+    "Cyber Blue (Default)",
+    function(c)
+        if c == "Cyber Blue (Default)" then ApplyTheme(Color3.fromRGB(0, 170, 255), Color3.fromRGB(0, 105, 185))
+        elseif c == "Neon Violet" then ApplyTheme(Color3.fromRGB(175, 75, 255), Color3.fromRGB(110, 40, 175))
+        elseif c == "Crimson Red" then ApplyTheme(Color3.fromRGB(255, 65, 85), Color3.fromRGB(175, 35, 50))
+        elseif c == "Emerald Matrix" then ApplyTheme(Color3.fromRGB(0, 230, 125), Color3.fromRGB(0, 145, 75))
+        elseif c == "Solar Gold" then ApplyTheme(Color3.fromRGB(255, 190, 45), Color3.fromRGB(180, 125, 20)) end
+    end
+)
+
+CreateAccordion(
+    SettingsPage,
+    "Click Sound Effect",
+    "Select interface feedback audio",
+    {"Modern Click", "Soft Pop", "Sci-Fi Pulse", "Mechanical Switch"},
+    "Modern Click",
+    function(snd)
+        if snd == "Modern Click" then CurrentSoundId = 452267918
+        elseif snd == "Soft Pop" then CurrentSoundId = 6895079853
+        elseif snd == "Sci-Fi Pulse" then CurrentSoundId = 5852470908
+        elseif snd == "Mechanical Switch" then CurrentSoundId = 12221967 end
+        PlaySound(CurrentSoundId, 0.55)
+    end
+)
+
+CreateToggle(SettingsPage, "Interface Sound Effects", "Enable or mute click audio", true, function(v)
+    SoundEnabled = v
+end)
+
+CreateButton(SettingsPage, "Center Panel on Screen", function()
+    TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back), {Position = UDim2.new(0.5, -270, 0.5, -172)}):Play()
+end)
+
+CreateButton(SettingsPage, "Unload / Close Studio Panel", function()
+    ScreenGui:Destroy()
+end)
+local SearchOverlay = Instance.new("Frame", MainFrame)
+SearchOverlay.Name = "SearchOverlay"
+SearchOverlay.Size = UDim2.new(1, -16, 1, -54)
+SearchOverlay.Position = UDim2.new(0, 8, 0, 50)
+SearchOverlay.BackgroundColor3 = Theme.Bg
+SearchOverlay.Visible = false
+SearchOverlay.ZIndex = 25
+Instance.new("UICorner", SearchOverlay).CornerRadius = UDim.new(0, 9)
+
+local OverlayStroke = Instance.new("UIStroke", SearchOverlay)
+OverlayStroke.Color = Color3.fromRGB(255, 255, 255)
+OverlayStroke.Thickness = 1
+OverlayStroke.Transparency = 0.55
+
+local ResultsHeader = Instance.new("TextLabel", SearchOverlay)
+ResultsHeader.Size = UDim2.new(1, -85, 0, 26)
+ResultsHeader.Position = UDim2.new(0, 12, 0, 6)
+ResultsHeader.BackgroundTransparency = 1
+ResultsHeader.Text = "RESULTS (0)"
+ResultsHeader.Font = Enum.Font.Gotham
+ResultsHeader.TextSize = 11
+ResultsHeader.TextColor3 = Color3.fromRGB(235, 235, 235)
+ResultsHeader.TextXAlignment = Enum.TextXAlignment.Left
+ResultsHeader.ZIndex = 26
+
+local CloseSearchBtn = Instance.new("TextButton", SearchOverlay)
+CloseSearchBtn.Size = UDim2.new(0, 60, 0, 22)
+CloseSearchBtn.Position = UDim2.new(1, -68, 0, 8)
+CloseSearchBtn.BackgroundTransparency = 1
+CloseSearchBtn.Text = "CLOSE"
+CloseSearchBtn.Font = Enum.Font.Gotham
+CloseSearchBtn.TextSize = 10
+CloseSearchBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseSearchBtn.ZIndex = 26
+Instance.new("UICorner", CloseSearchBtn).CornerRadius = UDim.new(0, 6)
+
+local CloseStroke = Instance.new("UIStroke", CloseSearchBtn)
+CloseStroke.Color = Color3.fromRGB(255, 255, 255)
+CloseStroke.Thickness = 1
+CloseStroke.Transparency = 0.35
+CloseStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+local ResultsScroll = Instance.new("ScrollingFrame", SearchOverlay)
+ResultsScroll.Size = UDim2.new(1, -16, 1, -40)
+ResultsScroll.Position = UDim2.new(0, 8, 0, 36)
+ResultsScroll.BackgroundTransparency = 1
+ResultsScroll.BorderSizePixel = 0
+ResultsScroll.ScrollBarThickness = 2
+ResultsScroll.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+ResultsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ResultsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+ResultsScroll.ZIndex = 26
+Instance.new("UIListLayout", ResultsScroll).Padding = UDim.new(0, 6)
+
+local SearchIndex = {}
+local function BuildSearchIndex()
+    table.clear(SearchIndex)
+    for _, tab in ipairs(Tabs) do
+        for _, item in ipairs(tab.Page:GetChildren()) do
+            if item:IsA("GuiObject") and item.Size.Y.Offset >= 36 then
+                local titleText = item:IsA("TextButton") and item.Text
+                    or (item:FindFirstChildOfClass("TextLabel") and item:FindFirstChildOfClass("TextLabel").Text)
+                    or (item:FindFirstChildOfClass("TextButton") and item:FindFirstChildOfClass("TextButton"):FindFirstChildOfClass("TextLabel") and item:FindFirstChildOfClass("TextButton"):FindFirstChildOfClass("TextLabel").Text)
+                if titleText and titleText ~= "" then
+                    table.insert(SearchIndex, {Title = titleText, TabName = tab.Name, TabBtn = tab.Btn, Page = tab.Page, Element = item})
+                end
+            end
+        end
+    end
+end
+do
+    local function JumpToFeature(entry)
+        SearchOverlay.Visible = false
+        TopSearchBox.Text = ""
+        PlaySound(6895079853, 0.5)
+
+        for _, t in ipairs(Tabs) do
+            t.Page.Visible = false
+            t.Btn.Indicator.Visible = false
+            TweenService:Create(t.Btn, TweenInfo.new(0.2), {BackgroundColor3 = Theme.Card}):Play()
+            TweenService:Create(t.Btn.Label, TweenInfo.new(0.2), {TextColor3 = Theme.TextDim}):Play()
+        end
+        entry.Page.Visible = true
+        entry.TabBtn.Indicator.Visible = true
+        TweenService:Create(entry.TabBtn, TweenInfo.new(0.2), {BackgroundColor3 = Theme.CardHover}):Play()
+        TweenService:Create(entry.TabBtn.Label, TweenInfo.new(0.2), {TextColor3 = Theme.TextMain}):Play()
+
+        task.wait(0.05)
+        local sideY = math.max(0, entry.TabBtn.AbsolutePosition.Y - SideBar.AbsolutePosition.Y + SideBar.CanvasPosition.Y - 40)
+        TweenService:Create(SideBar, TweenInfo.new(0.25, Enum.EasingStyle.Quart), {CanvasPosition = Vector2.new(0, sideY)}):Play()
+
+        local elemY = entry.Element.AbsolutePosition.Y - entry.Page.AbsolutePosition.Y + entry.Page.CanvasPosition.Y
+        TweenService:Create(entry.Page, TweenInfo.new(0.35, Enum.EasingStyle.Quart), {CanvasPosition = Vector2.new(0, math.max(0, elemY - 45))}):Play()
+
+        local oldFlash = entry.Element:FindFirstChild("BSSearchFlash")
+        if oldFlash then oldFlash:Destroy() end
+        local flashStroke = Instance.new("UIStroke", entry.Element)
+        flashStroke.Name = "BSSearchFlash"
+        flashStroke.Color = Theme.Primary
+        flashStroke.Thickness = 2.6
+
+        task.spawn(function()
+            local t0 = tick()
+            while tick() - t0 < 1.05 and flashStroke and flashStroke.Parent do
+                flashStroke.Color = Theme.Primary
+                TweenService:Create(flashStroke, TweenInfo.new(0.14), {Transparency = 0.85}):Play()
+                task.wait(0.15)
+                if not flashStroke or not flashStroke.Parent then break end
+                TweenService:Create(flashStroke, TweenInfo.new(0.14), {Transparency = 0}):Play()
+                task.wait(0.15)
+            end
+            if flashStroke and flashStroke.Parent then flashStroke:Destroy() end
+        end)
+    end
+
+    local function RefreshSearch(query)
+        for _, c in ipairs(ResultsScroll:GetChildren()) do
+            if c:IsA("TextButton") then c:Destroy() end
+        end
+        local q = string.lower((query or ""):gsub("^%s+", ""))
+        local count = 0
+
+        for _, entry in ipairs(SearchIndex) do
+            local low = string.lower(entry.Title)
+            if (q == "") or (#q == 1 and string.sub(low, 1, 1) == q) or (#q > 1 and string.find(low, q, 1, true) ~= nil) then
+                count += 1
+                local Row = Instance.new("TextButton", ResultsScroll)
+                Row.Size = UDim2.new(1, -4, 0, 40)
+                Row.BackgroundTransparency = 1
+                Row.Text = ""
+                Row.ZIndex = 27
+                Instance.new("UICorner", Row).CornerRadius = UDim.new(0, 7)
+
+                local rSt = Instance.new("UIStroke", Row)
+                rSt.Color = Color3.fromRGB(255, 255, 255)
+                rSt.Thickness = 1
+                rSt.Transparency = 0.65
+                rSt.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+                local T1 = Instance.new("TextLabel", Row)
+                T1.Size = UDim2.new(1, -85, 0, 18)
+                T1.Position = UDim2.new(0, 10, 0, 4)
+                T1.BackgroundTransparency = 1
+                T1.Text = entry.Title
+                T1.Font = Enum.Font.Gotham
+                T1.TextSize = 12
+                T1.TextColor3 = Color3.fromRGB(255, 255, 255)
+                T1.TextXAlignment = Enum.TextXAlignment.Left
+                T1.ZIndex = 28
+
+                local T2 = Instance.new("TextLabel", Row)
+                T2.Size = UDim2.new(1, -85, 0, 14)
+                T2.Position = UDim2.new(0, 10, 0, 22)
+                T2.BackgroundTransparency = 1
+                T2.Text = "TAB: " .. string.upper(entry.TabName)
+                T2.Font = Enum.Font.Gotham
+                T2.TextSize = 10
+                T2.TextColor3 = Color3.fromRGB(185, 190, 205)
+                T2.TextXAlignment = Enum.TextXAlignment.Left
+                T2.ZIndex = 28
+
+                Row.MouseButton1Click:Connect(function()
+                    JumpToFeature(entry)
+                end)
+            end
+        end
+        ResultsHeader.Text = "RESULTS (" .. count .. ")"
+    end
+
+    TopSearchBox.Focused:Connect(function()
+        TweenService:Create(SearchWhiteStroke, TweenInfo.new(0.2), {Transparency = 0}):Play()
+        if minimized then
+            minimized = false
+            MinBtn.Text = "-"
+            TweenService:Create(MainFrame, TweenInfo.new(0.25), {Size = normalSize}):Play()
+        end
+        BuildSearchIndex()
+        SearchOverlay.Visible = true
+        RefreshSearch(TopSearchBox.Text)
+    end)
+
+    TopSearchBox.FocusLost:Connect(function()
+        TweenService:Create(SearchWhiteStroke, TweenInfo.new(0.2), {Transparency = 0.25}):Play()
+    end)
+
+    TopSearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+        if not SearchOverlay.Visible and TopSearchBox.Text ~= "" then
+            BuildSearchIndex()
+            SearchOverlay.Visible = true
+        end
+        RefreshSearch(TopSearchBox.Text)
+    end)
+
+    CloseSearchBtn.MouseButton1Click:Connect(function()
+        PlaySound(nil, 0.4)
+        SearchOverlay.Visible = false
+        TopSearchBox.Text = ""
+    end)
+end
+do
+    local FloatBtn = Instance.new("TextButton", ScreenGui)
+    FloatBtn.Size = UDim2.new(0, 44, 0, 44)
+    FloatBtn.Position = UDim2.new(0, 18, 0.5, -22)
+    FloatBtn.BackgroundColor3 = Theme.Sidebar
+    FloatBtn.Text = "BS"
+    FloatBtn.Font = Enum.Font.GothamBlack
+    FloatBtn.TextSize = 14
+    FloatBtn.TextColor3 = Theme.Primary
+    FloatBtn.Draggable = true
+    Instance.new("UICorner", FloatBtn).CornerRadius = UDim.new(0, 12)
+
+    local fSt = Instance.new("UIStroke", FloatBtn)
+    fSt.Color = Theme.Primary
+    fSt.Thickness = 2
+    table.insert(ThemeRegistry.Strokes, fSt)
+    table.insert(ThemeRegistry.TextAccents, FloatBtn)
+
+    FloatBtn.MouseButton1Click:Connect(function()
+        PanelVisible = not PanelVisible
+        PlaySound(nil, 0.5)
+        MainFrame.Visible = PanelVisible
+    end)
+
+    ShadowPage.Visible = true
+    ShadowTabBtn.Indicator.Visible = true
+    ShadowTabBtn.BackgroundColor3 = Theme.CardHover
+    ShadowTabBtn.Label.TextColor3 = Theme.TextMain
+
+    MainFrame.Size = UDim2.new(0, 0, 0, 0)
+    MainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+    PlaySound(nil, 0.6)
+
+    TweenService:Create(MainFrame, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = normalSize,
+        Position = UDim2.new(0.5, -270, 0.5, -172)
+    }):Play()
+
+    Notify("BLACK SHIFT", "All 15 parts loaded successfully!")
+end
+-- ==========================================
+-- PART 16/19: SERVER BROWSER TAB
+-- ==========================================
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+
+local ServerPage = CreateTab("Server", "[SV]", 5)
+CreateSection(ServerPage, "Server Filter & Live Browser")
+
+local ServerFilter = "Empty / Low"
+local ServerListContainer = Instance.new("Frame", ServerPage)
+ServerListContainer.Size = UDim2.new(1, 0, 0, 10)
+ServerListContainer.BackgroundTransparency = 1
+ServerListContainer.AutomaticSize = Enum.AutomaticSize.Y
+Instance.new("UIListLayout", ServerListContainer).Padding = UDim.new(0, 6)
+
+local function RenderServerCards(filterMode)
+    for _, c in ipairs(ServerListContainer:GetChildren()) do
+        if c:IsA("Frame") then c:Destroy() end
+    end
+
+    local serversData = {}
+    local ok, res = pcall(function()
+        return HttpService:JSONDecode(game:HttpGet("https://roblox.com" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=50"))
+    end)
+
+    if ok and res and res.data then
+        for _, s in ipairs(res.data) do
+            if s.id ~= game.JobId and s.playing and s.maxPlayers then
+                local ratio = s.playing / math.max(s.maxPlayers, 1)
+                local match = (filterMode == "Empty / Low" and ratio <= 0.35)
+                    or (filterMode == "Medium" and ratio > 0.35 and ratio <= 0.75)
+                    or (filterMode == "Large / Full" and ratio > 0.75)
+                if match then
+                    table.insert(serversData, {id = s.id, playing = s.playing, max = s.maxPlayers, ping = s.ping or 65})
+                end
+            end
+        end
+    end
+
+    -- Fallback visual para testes no Roblox Studio
+    if #serversData == 0 then
+        local mockCounts = (filterMode == "Empty / Low" and {1, 2, 4})
+            or (filterMode == "Medium" and {9, 12, 14})
+            or {18, 19, 20}
+        for idx, count in ipairs(mockCounts) do
+            table.insert(serversData, {
+                id = "STUDIO-INSTANCE-0" .. idx,
+                playing = count,
+                max = 20,
+                ping = 42 + (idx * 11),
+                isPreview = true
+            })
+        end
+    end
+
+    for i = 1, math.min(#serversData, 6) do
+        local srv = serversData[i]
+        local ratio = math.clamp(srv.playing / math.max(srv.max, 1), 0.05, 1)
+
+        local Card = Instance.new("Frame", ServerListContainer)
+        Card.Size = UDim2.new(1, 0, 0, 52)
+        Card.BackgroundColor3 = Theme.Card
+        Instance.new("UICorner", Card).CornerRadius = UDim.new(0, 8)
+        local cSt = Instance.new("UIStroke", Card)
+        cSt.Color = Theme.Border
+        cSt.Thickness = 1.2
+
+        local Title = Instance.new("TextLabel", Card)
+        Title.Size = UDim2.new(1, -85, 0, 18)
+        Title.Position = UDim2.new(0, 12, 0, 6)
+        Title.BackgroundTransparency = 1
+        Title.Text = string.format("Players: %d / %d   •   %dms", srv.playing, srv.max, srv.ping)
+        Title.Font = Enum.Font.GothamBold
+        Title.TextSize = 11
+        Title.TextColor3 = Theme.TextMain
+        Title.TextXAlignment = Enum.TextXAlignment.Left
+
+        local SubId = Instance.new("TextLabel", Card)
+        SubId.Size = UDim2.new(1, -85, 0, 14)
+        SubId.Position = UDim2.new(0, 12, 0, 23)
+        SubId.BackgroundTransparency = 1
+        SubId.Text = "ID: " .. string.sub(tostring(srv.id), 1, 18) .. "..."
+        SubId.Font = Enum.Font.Code
+        SubId.TextSize = 9
+        SubId.TextColor3 = Theme.TextDim
+        SubId.TextXAlignment = Enum.TextXAlignment.Left
+
+        -- Barra visual de lotação do servidor
+        local BarBg = Instance.new("Frame", Card)
+        BarBg.Size = UDim2.new(1, -90, 0, 4)
+        BarBg.Position = UDim2.new(0, 12, 1, -8)
+        BarBg.BackgroundColor3 = Theme.SubItem
+        Instance.new("UICorner", BarBg).CornerRadius = UDim.new(1, 0)
+
+        local BarFill = Instance.new("Frame", BarBg)
+        BarFill.Size = UDim2.new(ratio, 0, 1, 0)
+        BarFill.BackgroundColor3 = Theme.Primary
+        Instance.new("UICorner", BarFill).CornerRadius = UDim.new(1, 0)
+        table.insert(ThemeRegistry.Accents, BarFill)
+
+        local JoinBtn = Instance.new("TextButton", Card)
+        JoinBtn.Size = UDim2.new(0, 64, 0, 28)
+        JoinBtn.Position = UDim2.new(1, -74, 0.5, -14)
+        JoinBtn.BackgroundColor3 = Theme.Primary
+        JoinBtn.Text = "JOIN"
+        JoinBtn.Font = Enum.Font.GothamBlack
+        JoinBtn.TextSize = 11
+        JoinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        Instance.new("UICorner", JoinBtn).CornerRadius = UDim.new(0, 6)
+        table.insert(ThemeRegistry.Accents, JoinBtn)
+
+        JoinBtn.MouseButton1Click:Connect(function()
+            PlaySound(nil, 0.5)
+            if srv.isPreview then
+                Notify("Studio Preview", "Server teleport works in live game")
+            else
+                Notify("Teleporting", "Joining server (" .. srv.playing .. "/" .. srv.max .. ")...")
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, LocalPlayer)
+            end
+        end)
+    end
+end
+
+CreateAccordion(
+    ServerPage,
+    "Server Population Filter",
+    "Select server size to list below",
+    {"Empty / Low", "Medium", "Large / Full"},
+    "Empty / Low",
+    function(choice)
+        ServerFilter = choice
+        RenderServerCards(choice)
+    end
+)
+
+CreateButton(ServerPage, "Refresh Server List", function()
+    RenderServerCards(ServerFilter)
+    Notify("Server Browser", "List updated (" .. ServerFilter .. ")")
+end)
+
+CreateButton(ServerPage, "Rejoin Current Server", function()
+    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+end)
+
+RenderServerCards(ServerFilter)
+-- ==========================================
+-- PART 17/19: CHARACTER PROTECTION TAB
+-- ==========================================
+local ProtectPage = CreateTab("Protection", "[PR]", 6)
+CreateSection(ProtectPage, "Physics & Collision Defenses")
+
+local AntiFlingEnabled = false
+local AntiVoidEnabled = false
+local AntiSitEnabled = false
+local SafeYLevel = -60
+
+CreateToggle(ProtectPage, "Anti-Fling Collision Shield", "Disables collisions from high-velocity players", false, function(v)
+    AntiFlingEnabled = v
+    Notify("Protection", v and "Anti-Fling Shield ON" or "Anti-Fling Shield OFF")
+end)
+
+CreateToggle(ProtectPage, "Anti-Void Auto Rescue", "Safely returns character above void threshold", false, function(v)
+    AntiVoidEnabled = v
+    Notify("Protection", v and "Anti-Void Rescue ON" or "Anti-Void Rescue OFF")
+end)
+
+CreateToggle(ProtectPage, "Anti-Sit Lock", "Prevents seats from locking your character", false, function(v)
+    AntiSitEnabled = v
+end)
+
+RunService.Stepped:Connect(function()
+    if AntiFlingEnabled then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                for _, part in ipairs(plr.Character:GetDescendants()) do
+                    if part:IsA("BasePart") and part.CanCollide then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if hum and hrp then
+        if AntiVoidEnabled and hrp.Position.Y < SafeYLevel then
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.CFrame = CFrame.new(hrp.Position.X, 45, hrp.Position.Z)
+            Notify("Anti-Void", "Character rescued safely!")
+        end
+        if AntiSitEnabled and hum.Sit then
+            hum.Sit = false
+        end
+    end
+end)
+-- ==========================================
+-- PART 18/19: ADVANCED SETTINGS (PALETTE, LANGUAGE & DRAG)
+-- ==========================================
+-- Limpa a aba Settings antiga para substituir pela versão completa
+if TabRegistry["SETTINGS"] then
+    for _, child in ipairs(TabRegistry["SETTINGS"].Page:GetChildren()) do
+        if child:IsA("GuiObject") then child:Destroy() end
+    end
+end
+
+local AdvSettingsPage = CreateTab("Settings", "[ST]", 7)
+CreateSection(AdvSettingsPage, "Visual Color Palette")
+
+-- Paleta Visual de Cores Clicável
+local PaletteCard = Instance.new("Frame", AdvSettingsPage)
+PaletteCard.Size = UDim2.new(1, 0, 0, 62)
+PaletteCard.BackgroundColor3 = Theme.Card
+Instance.new("UICorner", PaletteCard).CornerRadius = UDim.new(0, 9)
+local pStroke = Instance.new("UIStroke", PaletteCard)
+pStroke.Color = Theme.Border
+pStroke.Thickness = 1.2
+
+local PalTitle = Instance.new("TextLabel", PaletteCard)
+PalTitle.Size = UDim2.new(1, -24, 0, 18)
+PalTitle.Position = UDim2.new(0, 12, 0, 6)
+PalTitle.BackgroundTransparency = 1
+PalTitle.Text = "Accent Color Swatches"
+PalTitle.Font = Enum.Font.GothamBold
+PalTitle.TextSize = 12
+PalTitle.TextColor3 = Theme.TextMain
+PalTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local SwatchRow = Instance.new("Frame", PaletteCard)
+SwatchRow.Size = UDim2.new(1, -24, 0, 26)
+SwatchRow.Position = UDim2.new(0, 12, 0, 28)
+SwatchRow.BackgroundTransparency = 1
+local sLayout = Instance.new("UIListLayout", SwatchRow)
+sLayout.FillDirection = Enum.FillDirection.Horizontal
+sLayout.Padding = UDim.new(0, 8)
+
+local ColorSwatches = {
+    {p = Color3.fromRGB(0, 170, 255), d = Color3.fromRGB(0, 105, 185)},   -- Cyber Blue
+    {p = Color3.fromRGB(175, 75, 255), d = Color3.fromRGB(110, 40, 175)},  -- Neon Violet
+    {p = Color3.fromRGB(255, 65, 85), d = Color3.fromRGB(175, 35, 50)},    -- Crimson Red
+    {p = Color3.fromRGB(0, 230, 125), d = Color3.fromRGB(0, 145, 75)},     -- Emerald
+    {p = Color3.fromRGB(255, 190, 45), d = Color3.fromRGB(180, 125, 20)},  -- Solar Gold
+    {p = Color3.fromRGB(255, 105, 180), d = Color3.fromRGB(180, 60, 120)}, -- Hot Pink
+    {p = Color3.fromRGB(0, 240, 220), d = Color3.fromRGB(0, 150, 140)},    -- Aqua Cyan
+    {p = Color3.fromRGB(240, 245, 255), d = Color3.fromRGB(160, 165, 180)} -- Pure White
+}
+
+local SwatchButtons = {}
+for idx, col in ipairs(ColorSwatches) do
+    local Swatch = Instance.new("TextButton", SwatchRow)
+    Swatch.Size = UDim2.new(0, 24, 0, 24)
+    Swatch.BackgroundColor3 = col.p
+    Swatch.Text = ""
+    Instance.new("UICorner", Swatch).CornerRadius = UDim.new(0, 6)
+
+    local ring = Instance.new("UIStroke", Swatch)
+    ring.Color = Color3.fromRGB(255, 255, 255)
+    ring.Thickness = (idx == 1) and 2 or 0
+    SwatchButtons[idx] = ring
+
+    Swatch.MouseButton1Click:Connect(function()
+        PlaySound(nil, 0.45)
+        ApplyTheme(col.p, col.d)
+        for i, r in ipairs(SwatchButtons) do
+            r.Thickness = (i == idx) and 2 or 0
+        end
+    end)
+end
+
+CreateSection(AdvSettingsPage, "Language & Panel Behavior")
+
+-- Seletor de Idioma (Atualiza nomes das abas e textos principais)
+local Translations = {
+    ["English"] = {
+        Shadows = "Shadows", Reflections = "Reflections", ["RTX Shaders"] = "RTX Shaders",
+        Animations = "Animations", Server = "Server", Protection = "Protection", Settings = "Settings",
+        Search = "SEARCH"
+    },
+    ["Português (BR)"] = {
+        Shadows = "Sombras", Reflections = "Reflexos", ["RTX Shaders"] = "Shaders RTX",
+        Animations = "Animações", Server = "Servidores", Protection = "Proteção", Settings = "Configurações",
+        Search = "PESQUISAR"
+    }
+}
+
+CreateAccordion(
+    AdvSettingsPage,
+    "Interface Language",
+    "Switch UI labels between English and Portuguese",
+    {"English", "Português (BR)"},
+    "English",
+    function(lang)
+        local dict = Translations[lang]
+        if not dict then return end
+        TopSearchBox.PlaceholderText = dict.Search
+        for _, t in ipairs(Tabs) do
+            local translated = dict[t.Name] or t.Name
+            local tag = string.match(t.Btn.Label.Text, "^(%[%w+%])") or "[UI]"
+            t.Btn.Label.Text = tag .. "  " .. translated
+        end
+        Notify("Language", "Changed to " .. lang)
+    end
+)
+
+-- Modo de Movimentação do Painel
+local DragMode = "Ghost Outline"
+CreateAccordion(
+    AdvSettingsPage,
+    "Panel Drag Mode",
+    "Choose how the window moves when dragged",
+    {"Ghost Outline", "Direct Smooth Drag", "Locked (Prevent Move)"},
+    "Ghost Outline",
+    function(mode)
+        DragMode = mode
+        Notify("Window Drag", "Mode: " .. mode)
+    end
+)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        if DragMode == "Locked (Prevent Move)" then
+            GhostFrame.Visible = false
+            return
+        elseif DragMode == "Direct Smooth Drag" then
+            GhostFrame.Visible = false
+            local delta = input.Position - mousePos
+            MainFrame.Position = UDim2.new(framePos.X.Scale, framePos.X.Offset + delta.X, framePos.Y.Scale, framePos.Y.Offset + delta.Y)
+        end
+    end
+end)
+
+CreateSlider(AdvSettingsPage, "Panel Background Opacity", 0, 60, 0, "%", function(v)
+    MainFrame.BackgroundTransparency = v / 100
+end)
+
+CreateAccordion(
+    AdvSettingsPage,
+    "Panel Window Size",
+    "Adjust interface scale for mobile or PC",
+    {"Compact (480x310)", "Standard (540x345)", "Large (600x385)"},
+    "Standard (540x345)",
+    function(sz)
+        if sz == "Compact (480x310)" then normalSize = UDim2.new(0, 480, 0, 310)
+        elseif sz == "Standard (540x345)" then normalSize = UDim2.new(0, 540, 0, 345)
+        elseif sz == "Large (600x385)" then normalSize = UDim2.new(0, 600, 0, 385) end
+        if not minimized then
+            TweenService:Create(MainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quart), {Size = normalSize}):Play()
+        end
+    end
+)
+
+CreateAccordion(
+    AdvSettingsPage,
+    "Click Sound Effect",
+    "Select interface feedback audio",
+    {"Modern Click", "Soft Pop", "Sci-Fi Pulse", "Mechanical Switch"},
+    "Modern Click",
+    function(snd)
+        if snd == "Modern Click" then CurrentSoundId = 452267918
+        elseif snd == "Soft Pop" then CurrentSoundId = 6895079853
+        elseif snd == "Sci-Fi Pulse" then CurrentSoundId = 5852470908
+        elseif snd == "Mechanical Switch" then CurrentSoundId = 12221967 end
+        PlaySound(CurrentSoundId, 0.55)
+    end
+)
+
+CreateToggle(AdvSettingsPage, "Interface Sound Effects", "Enable or mute click audio", true, function(v)
+    SoundEnabled = v
+end)
+
+CreateButton(AdvSettingsPage, "Center Panel on Screen", function()
+    TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+        Position = UDim2.new(0.5, -normalSize.X.Offset / 2, 0.5, -normalSize.Y.Offset / 2)
+    }):Play()
+end)
+
+CreateButton(AdvSettingsPage, "Unload / Close Studio Panel", function()
+    ScreenGui:Destroy()
+end)
+-- ==========================================
+-- PART 19/19: SEARCH INDEX REFRESH
+-- ==========================================
+do
+    -- Garante que a barra SEARCH encontre também todos os itens de Server, Protection e Settings
+    TopSearchBox.Focused:Connect(function()
+        if BuildSearchIndex then
+            BuildSearchIndex()
+        end
+    end)
+    Notify("Studio Updated", "Server Browser, Protection & Advanced Settings ready!")
+end
+-- ==========================================
+-- PART 19/19: SEARCH INDEX REFRESH
+-- ==========================================
+do
+    -- Garante que a barra SEARCH encontre também todos os itens de Server, Protection e Settings
+    TopSearchBox.Focused:Connect(function()
+        if BuildSearchIndex then
+            BuildSearchIndex()
+        end
+    end)
+    Notify("Studio Updated", "Server Browser, Protection & Advanced Settings ready!")
+end
